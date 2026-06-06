@@ -98,6 +98,7 @@ class TransportDetails(BaseModel):
     to_location: Optional[str] = ""
     weight: Optional[str] = ""
     freight_charges: float = 0.0
+    freight_gst_percent: float = 5.0
 
 
 class BillIn(BaseModel):
@@ -176,7 +177,7 @@ async def require_admin(request: Request) -> dict:
     return user
 
 
-def compute_bill_totals(items: List[LineItem], freight: float):
+def compute_bill_totals(items: List[LineItem], freight: float, freight_gst_percent: float = 0.0):
     subtotal = 0.0
     gst_total = 0.0
     enriched = []
@@ -193,6 +194,8 @@ def compute_bill_totals(items: List[LineItem], freight: float):
             gst_percent=li.gst_percent or 0,
             amount=amount,
         ))
+    freight_gst = round((freight or 0) * (freight_gst_percent or 0) / 100, 2)
+    gst_total += freight_gst
     grand = round(subtotal + gst_total + (freight or 0), 2)
     return enriched, round(subtotal, 2), round(gst_total, 2), grand
 
@@ -413,7 +416,7 @@ async def create_bill(payload: BillIn, request: Request):
         raise HTTPException(status_code=404, detail="Customer not found")
 
     items, subtotal, gst_total, grand = compute_bill_totals(
-        payload.items, payload.transport.freight_charges or 0
+        payload.items, payload.transport.freight_charges or 0, payload.transport.freight_gst_percent or 0
     )
 
     bill_doc = {
@@ -471,7 +474,7 @@ async def update_bill(bill_id: str, payload: BillIn, request: Request):
         raise HTTPException(status_code=404, detail="Customer not found")
 
     items, subtotal, gst_total, grand = compute_bill_totals(
-        payload.items, payload.transport.freight_charges or 0
+        payload.items, payload.transport.freight_charges or 0, payload.transport.freight_gst_percent or 0
     )
 
     paid = existing.get("paid_amount", 0)
