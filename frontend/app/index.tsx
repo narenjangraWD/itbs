@@ -55,7 +55,7 @@ export default function Login() {
           {[
             { icon: "document-text-outline" as const, t: "Smart GST Bills", d: "Auto-calc taxes & freight" },
             { icon: "car-outline" as const, t: "Transport Tracking", d: "LR no, vehicle, route & weight" },
-            { icon: "print-outline" as const, t: "Print / Share PDF", d: "Professional invoices, instantly" },
+            { icon: "print-outline" as const, t: "Print PDF Invoices", d: "Professional bills, instantly" },
           ].map((f) => (
             <View key={f.t} style={styles.featureRow}>
               <View style={styles.featureIcon}>
