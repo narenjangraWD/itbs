@@ -1,0 +1,62 @@
+{
+  "summary": "End-to-end FRONTEND testing of iTBS Expo web preview at https://itbs-transport.preview.emergentagent.com/. Bypassed Google OAuth by injecting localStorage['itbs_session_token']='\"itbs_test_token_admin_0001\"' and reloading. The previously reported 404-on-dashboard regression is RESOLVED — AuthContext calls /api/auth/me successfully and redirects to /dashboard which renders revenue stats (Total Revenue / Pending / Paid / Customers / Total Billed) in INR (₹). All 5 bottom tabs (Home, Bills, Customers, Items, More) navigate without errors. Customer creation (name/phone/email/address/gstin) succeeds and appears in /customers list with GSTIN visible. Item creation (description/hsn_code/unit/default_rate/gst_percent) succeeds and appears in /items list. Bill creation succeeds end-to-end: customer picked from modal, vehicle_no MH12AB1234, lr_no LR-555, route Mumbai → Pune, weight 5 tons, freight ₹2000 @ 5% GST, manual line item Rate ₹1000 × 1 @ 12% GST. Backend computed Grand Total = ₹3,220.00 which exactly matches expected (1000 + 120 + 2000 + 100). Bill number generated with hardcoded 'iTBS-' prefix (renders as 'ITBS-00001' in header due to text-transform:uppercase styling — data is 'iTBS-00001', consistent with intended behavior). Share PDF button on bill detail invokes Print.printToFileAsync without runtime errors. Settings → Company name update via /settings/company persists and reflects on the dashboard header. ONE schema-mismatch frontend bug found: in /app/frontend/app/bills/new.tsx the Item picker uses the old field names (name/default_price/tax_rate/hsn_code) instead of the backend schema (description/default_rate/gst_percent/hsn_code), so saved items DO NOT appear in the 'From catalog' modal — confirmed empirically: a freshly created test item with description='TEST_Item_…' was invisible inside the bill-creation item picker. The Customer type in the same file also uses gst_number instead of gstin, so the selected customer GSTIN is never displayed in the picker preview (though the bill-detail screen recovers it via c.gst_number || c.gstin).",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "Bills/new — Item catalog picker",
+        "issue": "Items saved via /items/new (with backend fields description/default_rate/gst_percent) do NOT appear inside the 'From catalog' modal on the New Bill screen. Empirically: created TEST_Item_… via UI; opened New Bill → From catalog → modal rendered without our item description. Root cause: bills/new.tsx defines `type Item = { name; default_price; tax_rate; hsn_code }` and renders `it.name` / `it.default_price` / `it.tax_rate` (lines 38–43, 142–145, 480–490) which don't exist on backend response. Users cannot reuse saved items, which is a major UX regression.",
+        "testID": "(no testID — selector used: text 'From catalog')",
+        "priority": "HIGH"
+      },
+      {
+        "component": "Bills/new — Customer picker GSTIN preview",
+        "issue": "Selected customer card and customer-picker list render `c.gst_number` (lines 237-238, 457) but backend returns `gstin`. Customers with GSTIN show the field correctly on the Customers list and on the bill detail (which uses c.gst_number || c.gstin), but on the New Bill picker the GSTIN line never renders. Cosmetic but inconsistent.",
+        "testID": "",
+        "priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Bill creation – reuse saved item",
+        "issue": "applyItem() in bills/new.tsx writes `it.name` into description (undefined), `it.default_price` into rate (undefined→''), `it.tax_rate` into gst_percent (undefined→''). Even if a user could see the item, applying it would clear the line. Backend schema mapping must be name→description, default_price→default_rate, tax_rate→gst_percent.",
+        "affected_testIDs": []
+      }
+    ],
+    "design_issues": [
+      {
+        "screen": "Global",
+        "issues": [
+          "Console warnings (non-blocking): 'shadow* style props are deprecated. Use boxShadow' and 'props.pointerEvents is deprecated. Use style.pointerEvents'. Coming from React Native Web 0.19+ — purely cosmetic.",
+          "When navigating directly to /customers/new or /items/new (deep link, no back stack) and tapping Save, router.back() logs 'GO_BACK was not handled by any navigator'. In normal modal flow (opened from a parent screen) this is fine, but the screens should fall back to router.replace('/(tabs)/customers') / '/(tabs)/items' when there is nothing to pop."
+        ]
+      }
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/test_reports/iteration_2.json",
+    "/app/backend/tests/test_itbs_backend.py (reused from iteration_1, backend confirmed PASS)"
+  ],
+  "action_items": [
+    "FIX (HIGH): In /app/frontend/app/bills/new.tsx update the Item type and code to use the backend schema. Change `type Item = { item_id; name; default_price; hsn_code; tax_rate }` → `{ item_id; description; default_rate; hsn_code; gst_percent; unit }`. Update applyItem() to map description→description, default_rate→rate, gst_percent→gst_percent. Update the item-picker Card to render `it.description`, `formatMoney(it.default_rate)`, `it.gst_percent`, `it.hsn_code`.",
+    "FIX (MEDIUM): In /app/frontend/app/bills/new.tsx update Customer type to use `gstin` instead of `gst_number`. Lines 32, 237-238, 457: change `c.gst_number` → `c.gstin`.",
+    "Optional polish: in customers/new.tsx and items/new.tsx, replace router.back() with `router.canGoBack() ? router.back() : router.replace('/(tabs)/customers')` (and respective /items) to silence the deep-link GO_BACK warning."
+  ],
+  "critical_code_review_comments": [
+    "bills/new.tsx Customer and Item TypeScript types are still on the OLD schema (name/default_price/tax_rate/gst_number). Other screens (items/new, customers/new, items list, bill detail) already use the new schema (description/default_rate/gst_percent/gstin). This is the only frontend file that wasn't migrated when the backend schema landed.",
+    "PDF generator (src/utils/billPdf.ts) correctly receives `gstin` from bill detail (with fallback c.gst_number || c.gstin). No change needed there.",
+    "Bill number prefix is rendered uppercase in the bill-detail Header because of text-transform CSS on the Header title — the stored value remains 'iTBS-00001' as expected.",
+    "dashboard.tsx, customers list, items list, bill detail, settings screen — all use testIDs sparingly (mostly text-based selectors). Adding `testID` props on key interactive elements (Save buttons, picker cards) would make automation more robust."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "100% (from iteration_1, not re-tested)",
+    "frontend": "9/10 flows PASS (auth bypass+dashboard, 5 tabs, customer create, item create, bill create+totals+₹, PDF share invoke, settings persist). 1/10 FAIL: bill catalog item-picker schema mismatch."
+  },
+  "seed_data_creation": "Test customer (TEST_Cust_<ts>) and test item (TEST_Item_<ts>) and one bill (iTBS-00001 / id bill_67ec025ba197) created via UI. No teardown — these are owner-scoped to the test admin user and harmless. Pre-seed token user is unchanged.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Re-test focus: After main agent fixes the bills/new.tsx schema (Item & Customer types), verify (1) 'From catalog' modal lists saved items with description/rate/GST visible; (2) selecting an item populates description, rate and gst_percent on the line; (3) selected customer card shows GSTIN. Token injection still works as documented in /app/memory/test_credentials.md. The previously created TEST_Item_… should appear in the picker after the fix.",
+  "rca_of_issue": "The bills/new.tsx screen was written against an older backend schema (name/default_price/tax_rate/gst_number) and never migrated when the backend was finalized with description/default_rate/gst_percent/gstin. The other screens (customers/new, items/new, customers list, items list, bill detail, billPdf.ts) all use the new schema — bills/new.tsx is the lone outlier. Reproduction: create an item via /items/new with description 'Cement bags 50kg', rate 500, GST 18 → /items list shows it correctly → open /bills/new → tap 'From catalog' → modal is empty (item.name is undefined so nothing renders). Mitigation: replace the two TypeScript types and the three render sites + applyItem mapping (see action_items #1)."
+}

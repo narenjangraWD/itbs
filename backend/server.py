@@ -51,6 +51,7 @@ class User(BaseModel):
     company_address: Optional[str] = None
     company_gstin: Optional[str] = None
     company_phone: Optional[str] = None
+    bill_prefix: Optional[str] = None
     created_at: datetime = Field(default_factory=now_utc)
 
 
@@ -140,6 +141,7 @@ class CompanyUpdate(BaseModel):
     company_address: Optional[str] = None
     company_gstin: Optional[str] = None
     company_phone: Optional[str] = None
+    bill_prefix: Optional[str] = None
 
 
 # ============================================================================
@@ -391,9 +393,32 @@ async def delete_item(item_id: str, request: Request):
 # ============================================================================
 # Bills
 # ============================================================================
+async def _resolve_bill_prefix(user_doc: dict) -> str:
+    """Return the effective bill prefix for a user.
+
+    Priority:
+      1. Explicit `bill_prefix` saved on the user (super-admin override).
+      2. Derived from `company_name` — first alphanumeric word, uppercased,
+         truncated to 6 chars (e.g. "Acme Transport" -> "ACME").
+      3. Default "iTBS".
+    """
+    raw = (user_doc.get("bill_prefix") or "").strip()
+    if raw:
+        return raw
+    name = (user_doc.get("company_name") or "").strip()
+    if name:
+        import re
+        token = re.sub(r"[^A-Za-z0-9]+", "", name.split()[0])[:6]
+        if token:
+            return token.upper()
+    return "iTBS"
+
+
 async def _next_bill_number(owner_id: str) -> str:
+    user_doc = await db.users.find_one({"user_id": owner_id}, {"_id": 0}) or {}
+    prefix = await _resolve_bill_prefix(user_doc)
     count = await db.bills.count_documents({"owner_id": owner_id})
-    return f"iTBS-{(count + 1):05d}"
+    return f"{prefix}-{(count + 1):05d}"
 
 
 @api_router.get("/bills")
