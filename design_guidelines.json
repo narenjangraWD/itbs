@@ -1,0 +1,93 @@
+{
+  "theme": "LIGHT",
+  "archetype": "4 (Swiss & High-Contrast)",
+  "app_name": "iTBS",
+  "creator": "Nj",
+  "design_philosophy": "High-contrast, functional, and authoritative transport billing UI. Mobile-first design focusing on dense data clarity, generous touch targets, and robust logistics branding.",
+  "colors": {
+    "background": "#F8FAFC",
+    "surface": "#FFFFFF",
+    "primary": "#0F62FE",
+    "primary_hover": "#0050E6",
+    "secondary": "#FA4D56",
+    "text_main": "#0F172A",
+    "text_muted": "#64748B",
+    "success": "#198038",
+    "success_bg": "#DEFBE6",
+    "warning": "#F1C21B",
+    "warning_bg": "#FEF1D2",
+    "border": "#E2E8F0"
+  },
+  "typography": {
+    "heading_font": "Outfit",
+    "body_font": "Manrope",
+    "scales": {
+      "h1": "text-4xl font-black tracking-tighter leading-tight text-slate-900",
+      "h2": "text-2xl font-bold tracking-tight leading-snug text-slate-900",
+      "h3": "text-xl font-bold tracking-tight text-slate-900",
+      "body": "text-base font-medium leading-relaxed text-slate-700",
+      "small": "text-sm font-medium text-slate-500",
+      "label": "text-xs font-bold uppercase tracking-[0.2em] text-slate-500"
+    }
+  },
+  "spacing": {
+    "screen_padding": "p-4 md:p-6",
+    "section_gap": "gap-8",
+    "item_gap": "gap-4",
+    "touch_target_min": "min-h-[48px] min-w-[48px]"
+  },
+  "components": {
+    "card": {
+      "style": "bg-white border border-slate-200 rounded-2xl shadow-sm p-5",
+      "rules": "Avoid heavy drop shadows. Use flat, rectangular styles with crisp borders. For dense lists, use cardless dividers (border-b) instead of wrapping each item in a card."
+    },
+    "button": {
+      "primary": "bg-[#0F62FE] text-white rounded-xl h-12 flex flex-row items-center justify-center font-bold",
+      "secondary": "bg-white border-2 border-slate-200 text-slate-900 rounded-xl h-12 flex flex-row items-center justify-center font-bold",
+      "rules": "Minimum height 48px for mobile accessibility. ALWAYS include testID / data-testid attributes."
+    },
+    "chip": {
+      "paid": "bg-[#DEFBE6] text-[#198038] px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider",
+      "pending": "bg-[#FEF1D2] text-[#B47B00] px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
+    },
+    "input": {
+      "style": "bg-slate-50 border border-slate-200 rounded-xl px-4 h-12 text-base text-slate-900",
+      "rules": "Labels are mandatory. Height must be 48px. Ensure focus states have higher contrast."
+    }
+  },
+  "layouts": {
+    "login": "Full-screen hero image overlay (bg-black/50). Bottom action sheet containing the iTBS logo, 'Created by Nj' watermark, and Google Sign-in button. Cinematic logistics feel.",
+    "dashboard": "Header with user greeting and quick company context. Top row: Massive revenue numbers (pure data art). Below: Filterable recent bills and quick action grid (Create Bill, Add Customer).",
+    "create_bill_flow": "Stepped form for mobile. Sections: 1. Customer Select. 2. Transport Details (Vehicle No, LR No, From/To, Weight, Freight). 3. Dynamic Items (Add/Edit lines). 4. Summary & GST. Sticky bottom bar for 'Save & Print'.",
+    "bill_detail": "High contrast. Top: Large status chip & Total Amount. Middle: Itemized list and transport metadata. Bottom: Fixed action bar (PDF Preview, Share, Mark Paid).",
+    "navigation": "Standard mobile bottom tab bar containing: Dashboard, Bills, Customers, Items, More (Admin/Settings)."
+  },
+  "images": {
+    "login_hero": {
+      "url": "https://images.unsplash.com/photo-1611746351408-c0a1346be8e8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzV8MHwxfHNlYXJjaHwyfHx0cnVjayUyMGhpZ2h3YXklMjBjYXJnb3xlbnwwfHx8fDE3ODA3Mzg3NzR8MA&ixlib=rb-4.1.0&q=85",
+      "description": "White and blue truck on road. Used as the cinematic background for the login screen."
+    },
+    "dashboard_texture": {
+      "url": "https://images.unsplash.com/photo-1685119166946-d4050647b0e3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNDR8MHwxfHNlYXJjaHwzfHxsb2dpc3RpY3MlMjB3YXJlaG91c2UlMjBib3hlc3xlbnwwfHx8fDE3ODA3Mzg3NzN8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Warehouse filled with boxes. Optional background texture for profile or empty states."
+    },
+    "logistics_placeholder": {
+      "url": "https://images.pexels.com/photos/93106/pexels-photo-93106.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Cargo ship at seaport. Used for generic transport placeholders."
+    }
+  },
+  "testing": {
+    "rules": "All interactive and key informational elements MUST include a data-testid (or testID for React Native) attribute. Naming convention: kebab-case, role-based. Examples: data-testid='login-google-button', data-testid='dashboard-revenue-total', data-testid='create-bill-submit-button'."
+  },
+  "instructions_to_main_agent": [
+    "Develop the app using React Native with Expo.",
+    "Use .js files (NOT .tsx) across the project.",
+    "Apply styling using NativeWind (Tailwind for React Native) or exact StyleSheet equivalents of the Tailwind classes provided.",
+    "Implement Google Sign-In using emergent-managed packages or Expo AuthSession.",
+    "Implement the dynamic item adding form with React state to handle multiple billing line items.",
+    "Integrate PDF generation & sharing using 'expo-print' and 'expo-sharing'.",
+    "Ensure all touch targets meet the 48px minimum height rule for mobile accessibility.",
+    "Implement the Navigation via 'react-navigation' bottom tabs.",
+    "Strictly follow the color palette and typography scales. Import Outfit and Manrope fonts using @expo-google-fonts."
+  ]
+}
