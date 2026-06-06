@@ -29,17 +29,18 @@ type Customer = {
   customer_id: string;
   name: string;
   phone?: string;
-  gst_number?: string;
+  gstin?: string;
   address?: string;
   email?: string;
 };
 
 type Item = {
   item_id: string;
-  name: string;
-  default_price?: number;
+  description: string;
+  default_rate?: number;
   hsn_code?: string;
-  tax_rate?: number;
+  gst_percent?: number;
+  unit?: string;
 };
 
 type LineItem = {
@@ -138,10 +139,10 @@ export default function NewBill() {
 
   const applyItem = (idx: number, it: Item) => {
     updateLine(idx, {
-      description: it.name,
+      description: it.description,
       hsn_code: it.hsn_code || "",
-      rate: String(it.default_price ?? ""),
-      gst_percent: it.tax_rate != null ? String(it.tax_rate) : "",
+      rate: String(it.default_rate ?? ""),
+      gst_percent: it.gst_percent != null ? String(it.gst_percent) : "",
     });
     setItemPickerIdx(null);
   };
@@ -234,8 +235,8 @@ export default function NewBill() {
                   {selectedCustomer.phone ? (
                     <Text style={styles.pickerMeta}>{selectedCustomer.phone}</Text>
                   ) : null}
-                  {selectedCustomer.gst_number ? (
-                    <Text style={styles.pickerMeta}>GSTIN: {selectedCustomer.gst_number}</Text>
+                  {selectedCustomer.gstin ? (
+                    <Text style={styles.pickerMeta}>GSTIN: {selectedCustomer.gstin}</Text>
                   ) : null}
                 </View>
               ) : (
@@ -454,7 +455,7 @@ export default function NewBill() {
                 >
                   <Text style={styles.pickerName}>{c.name}</Text>
                   {c.phone ? <Text style={styles.pickerMeta}>{c.phone}</Text> : null}
-                  {c.gst_number ? <Text style={styles.pickerMeta}>GSTIN: {c.gst_number}</Text> : null}
+                  {c.gstin ? <Text style={styles.pickerMeta}>GSTIN: {c.gstin}</Text> : null}
                 </Card>
               ))
             )}
@@ -482,11 +483,12 @@ export default function NewBill() {
                   key={it.item_id}
                   onPress={() => itemPickerIdx !== null && applyItem(itemPickerIdx, it)}
                 >
-                  <Text style={styles.pickerName}>{it.name}</Text>
+                  <Text style={styles.pickerName}>{it.description}</Text>
                   <Text style={styles.pickerMeta}>
-                    {it.default_price != null ? formatMoney(it.default_price) : "-"}
-                    {it.tax_rate != null ? ` • GST ${it.tax_rate}%` : ""}
+                    {it.default_rate != null ? formatMoney(it.default_rate) : "-"}
+                    {it.gst_percent != null ? ` • GST ${it.gst_percent}%` : ""}
                     {it.hsn_code ? ` • HSN ${it.hsn_code}` : ""}
+                    {it.unit ? ` • ${it.unit}` : ""}
                   </Text>
                 </Card>
               ))

@@ -138,6 +138,13 @@ frontend:
     stuck_count: 0
     priority: "high"
     needs_retesting: true
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "Bill creation flow works end-to-end (iteration_2): Vehicle MH12AB1234 / LR-555 / Mumbai→Pune / 5 tons / freight ₹2000 @5% + 1×₹1000 @12% = Grand Total ₹3,220 ✓, bill_number iTBS-00001 ✓. BUG: Item & Customer TS types used OLD schema (name/default_price/tax_rate/gst_number) → catalog picker did not list newly created items and selected customer GSTIN didn't render."
+      - working: "NA"
+        agent: "main"
+        comment: "FIXED (post iteration_2): Updated Item type to {description, default_rate, gst_percent, unit}, Customer type uses gstin. Updated applyItem(), customer picker GSTIN render, and item picker labels. Awaiting retest of catalog picker."
 
   - task: "PDF generation and share (expo-print + expo-sharing)"
     implemented: true

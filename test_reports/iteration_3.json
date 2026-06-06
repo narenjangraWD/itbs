@@ -1,0 +1,25 @@
+{
+  "summary": "RETEST of Item/Customer schema field rename fix in /app/frontend/app/bills/new.tsx — VERIFIED PASS. All previously-broken renders now work: customer picker shows GSTIN, selected customer card shows GSTIN, item catalog modal shows description / ₹price / GST% badge / HSN / unit badge, applyItem() auto-populates description+rate+GST+HSN on the line, totals compute correctly (₹500 + 18% GST = ₹590), and the bill persists to the backend. NOTE: Before the regression could be reproduced, the static Expo web export bundle had to be rebuilt — the running bundle was stale (older than the source fix by ~5 min) and still contained references to the old field names (`gst_number`, `default_price`). After `sudo supervisorctl restart expo` rebuilt /app/frontend/dist, the new field names landed and the fix verified end-to-end.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/test_reports/iteration_3.json"],
+  "action_items": [
+    "Minor (not part of this regression, optional): Backend mints bill_number as `ITBS-00002` (uppercase I) while the review request expected the prefix `iTBS-` (lowercase i). The branding in dashboards/headers uses `iTBS` everywhere else, so consider lower-casing the i in the bill_number generator for consistency. Pre-existing — not caused by this fix.",
+    "Operational: any future change to frontend source needs `sudo supervisorctl restart expo` to rebuild the static export bundle that `npx serve -s dist` is serving, otherwise the preview keeps serving the previous bundle and the fix appears not applied. This bit the first reproduction attempt of this very regression."
+  ],
+  "critical_code_review_comments": [
+    "bills/[id].tsx still reads both `customer.gst_number` and `customer.gstin` with a fallback (lines 71, 220). After this rename the backend customer schema is `gstin` only — the `gst_number` fallback is now dead code and can be removed for clarity."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Reused existing seeded customer (TEST_Cust_1780757019, gstin=27AAAAA0000A1Z5) and item (TEST_Item_1780757028, default_rate=500, gst_percent=18, hsn=8703, unit=Nos) created in previous iterations. Saved one new bill ITBS-00002 (grand_total ₹590) during the test. No cleanup performed since the seeded test admin's data is shared with future iterations.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Auth: inject `window.localStorage.setItem('itbs_session_token', '\"itbs_test_token_admin_0001\"')` before navigation. The pre-seeded admin already owns 1 customer + 1 item + 2 bills. The 'From catalog' Pressable on the New Bill screen is rendered as a Text-inside-Pressable in RN web; Playwright's get_by_text() targets the inner Text whose click event doesn't bubble to the Pressable's onPress. Use a tightly-bounded `getBoundingClientRect()` of the smallest element containing 'From catalog' (children.length<=1) and `page.mouse.click(x,y)` instead. Also: the ScrollView is inside the page (not the window), so use `scrollTop = N` on any element with overflowY scroll/auto to bring lower sections into view before clicking. Static Expo export bundle is at /app/frontend/dist; restart `expo` supervisor program after any frontend source change.",
+  "rca_of_issue": "Bug originally reported: Item/Customer TS types in bills/new.tsx referenced old field names (name/default_price/tax_rate/gst_number) while the backend FastAPI schemas use description/default_rate/gst_percent/unit/gstin. As a result, the customer picker modal silently dropped the GSTIN line, the selected-customer card on the bill omitted GSTIN, the 'From catalog' item picker rendered blank rows (description empty, ₹formatted as ₹-, no GST/HSN/unit badges), and tapping an item in the picker populated the line with undefined description/rate/GST. Fix applied to /app/frontend/app/bills/new.tsx: TS types and applyItem mapping switched to the correct backend field names. Verification: customer picker now renders 'GSTIN: 27AAAAA0000A1Z5', item picker meta line renders '₹500.00 • GST 18% • HSN 8703 • Nos', applyItem populates description=TEST_Item_1780757028 / rate=500 / gst_percent=18 / hsn=8703, totals compute 500 + 18% = ₹590, and the bill is saved with subtotal 500, gst_total 90, grand_total 590 in MongoDB."
+}
