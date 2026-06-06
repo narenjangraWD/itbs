@@ -13,7 +13,6 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Print from "expo-print";
-import * as Sharing from "expo-sharing";
 
 import { Screen } from "@/src/components/ui/Screen";
 import { Header } from "@/src/components/ui/Header";
@@ -96,24 +95,14 @@ export default function BillDetail() {
     );
   };
 
-  const onShareOrPrint = useCallback(async (mode: "share" | "print") => {
+  const onPrint = useCallback(async () => {
     const html = buildPdfPayload();
     if (!html) return;
     setExporting(true);
     try {
-      if (mode === "print") {
-        await Print.printAsync({ html });
-      } else {
-        const { uri } = await Print.printToFileAsync({ html, base64: false });
-        const canShare = await Sharing.isAvailableAsync();
-        if (canShare) {
-          await Sharing.shareAsync(uri, { mimeType: "application/pdf", dialogTitle: bill.bill_number });
-        } else {
-          Alert.alert("PDF created", uri);
-        }
-      }
+      await Print.printAsync({ html });
     } catch (e: any) {
-      Alert.alert(mode === "print" ? "Print failed" : "Share failed", e?.message || "Try again.");
+      Alert.alert("Print failed", e?.message || "Try again.");
     } finally {
       setExporting(false);
     }
@@ -288,14 +277,7 @@ export default function BillDetail() {
 
       {/* Sticky actions */}
       <View style={styles.cta}>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Button title="Share PDF" icon="share-outline" loading={exporting} onPress={() => onShareOrPrint("share")} full />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button title="Print" icon="print-outline" variant="secondary" onPress={() => onShareOrPrint("print")} full />
-          </View>
-        </View>
+        <Button title="Print PDF" icon="print-outline" loading={exporting} onPress={onPrint} full />
         {balance > 0 ? (
           <Button
             title={`Record Payment • ${formatMoney(balance)} due`}

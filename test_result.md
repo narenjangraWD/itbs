@@ -146,13 +146,17 @@ frontend:
         agent: "main"
         comment: "FIXED (post iteration_2): Updated Item type to {description, default_rate, gst_percent, unit}, Customer type uses gstin. Updated applyItem(), customer picker GSTIN render, and item picker labels. Awaiting retest of catalog picker."
 
-  - task: "PDF generation and share (expo-print + expo-sharing)"
+  - task: "PDF generation via Print only (expo-print)"
     implemented: true
     working: "NA"
-    file: "/app/frontend/src/utils/billPdf.ts"
+    file: "/app/frontend/app/bills/[id].tsx"
     stuck_count: 0
-    priority: "medium"
+    priority: "high"
     needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Per user: only PRINT option, share removed. Bill detail screen now shows a single 'Print PDF' button which invokes Print.printAsync({html}) using buildBillHtml template (logo placeholder + company name in header)."
 
 metadata:
   created_by: "main_agent"
