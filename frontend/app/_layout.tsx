@@ -48,7 +48,11 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="bills/new" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
             <Stack.Screen name="bills/[id]" />
+            <Stack.Screen name="customers/new" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
             <Stack.Screen name="customers/[id]" />
+            <Stack.Screen name="items/new" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+            <Stack.Screen name="items/[id]" />
+            <Stack.Screen name="settings/company" />
           </Stack>
         </AuthProvider>
       </SafeAreaProvider>

@@ -1,5 +1,5 @@
-import React, { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
+import React, { useCallback, useState } from "react";
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 
@@ -10,29 +10,30 @@ import { Badge } from "@/src/components/ui/Badge";
 import { EmptyState } from "@/src/components/ui/EmptyState";
 import { FAB } from "@/src/components/ui/FAB";
 import { api } from "@/src/api/client";
-import { colors, fonts } from "@/src/theme";
+import { colors, fonts, radius } from "@/src/theme";
 import { formatMoney, formatDate } from "@/src/utils/format";
 
-const FILTERS = [
-  { key: "all", label: "All" },
-  { key: "pending", label: "Pending" },
-  { key: "partial", label: "Partial" },
-  { key: "paid", label: "Paid" },
-] as const;
+type Bill = any;
+const TABS = [
+  { id: "all", label: "All" },
+  { id: "pending", label: "Pending" },
+  { id: "partial", label: "Partial" },
+  { id: "paid", label: "Paid" },
+];
 
-export default function BillsScreen() {
-  const [bills, setBills] = useState<any[]>([]);
+export default function BillsList() {
+  const [bills, setBills] = useState<Bill[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [filter, setFilter] = useState<typeof FILTERS[number]["key"]>("all");
+  const [filter, setFilter] = useState<string>("all");
   const [query, setQuery] = useState("");
 
   const load = useCallback(async () => {
     try {
-      const data = await api<{ bills: any[] }>(`/bills?status=${filter}`);
+      const data = await api<{ bills: Bill[] }>(`/bills${filter !== "all" ? `?status=${filter}` : ""}`);
       setBills(data.bills || []);
     } catch (e) {
-      console.warn("bills load failed", e);
+      console.warn(e);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -41,125 +42,124 @@ export default function BillsScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return bills;
-    return bills.filter((b) =>
+  const filtered = bills.filter((b) => {
+    if (!query.trim()) return true;
+    const q = query.toLowerCase();
+    return (
       (b.bill_number || "").toLowerCase().includes(q) ||
       (b.customer_snapshot?.name || "").toLowerCase().includes(q) ||
-      (b.transport?.lr_no || "").toLowerCase().includes(q) ||
-      (b.transport?.vehicle_no || "").toLowerCase().includes(q)
+      (b.transport?.vehicle_no || "").toLowerCase().includes(q) ||
+      (b.transport?.lr_no || "").toLowerCase().includes(q)
     );
-  }, [bills, query]);
+  });
 
   return (
     <Screen>
-      <Header title="Bills" subtitle={`${filtered.length} ${filtered.length === 1 ? "bill" : "bills"}`} />
+      <Header title="Bills" subtitle={`${bills.length} bill${bills.length === 1 ? "" : "s"} in your records`} />
 
-      <View style={styles.search}>
-        <Ionicons name="search" size={18} color={colors.textLight} />
+      {/* Search */}
+      <View style={styles.searchWrap}>
+        <Ionicons name="search" size={16} color={colors.textLight} />
         <TextInput
-          placeholder="Search bill no, customer, LR, vehicle…"
-          placeholderTextColor={colors.textLight}
           value={query}
           onChangeText={setQuery}
+          placeholder="Search by bill #, customer, vehicle, LR"
+          placeholderTextColor={colors.textLight}
           style={styles.searchInput}
-          returnKeyType="search"
         />
-        {query ? (
-          <Pressable onPress={() => setQuery("")} hitSlop={10}>
-            <Ionicons name="close-circle" size={18} color={colors.textLight} />
-          </Pressable>
-        ) : null}
       </View>
 
-      <View style={styles.chipsRow}>
-        {FILTERS.map((f) => {
-          const active = filter === f.key;
-          return (
-            <Pressable key={f.key} onPress={() => setFilter(f.key)} style={[styles.chip, active && styles.chipActive]}>
-              <Text style={[styles.chipTxt, active && styles.chipTxtActive]}>{f.label}</Text>
-            </Pressable>
-          );
-        })}
+      {/* Tabs */}
+      <View style={styles.tabs}>
+        {TABS.map((t) => (
+          <Text
+            key={t.id}
+            onPress={() => setFilter(t.id)}
+            style={[styles.tab, filter === t.id && styles.tabActive]}
+          >
+            {t.label}
+          </Text>
+        ))}
       </View>
 
       {loading ? (
-        <View style={[styles.center, { flex: 1 }]}><ActivityIndicator color={colors.textMain} /></View>
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <ActivityIndicator color={colors.textMain} />
+        </View>
       ) : (
         <FlatList
           data={filtered}
           keyExtractor={(b) => b.bill_id}
-          contentContainerStyle={{ paddingBottom: 120, paddingTop: 4 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120, gap: 10 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.textMain} />}
           ListEmptyComponent={
-            <EmptyState
-              icon="document-text-outline"
-              title="No bills here"
-              description={query ? "Try a different search." : "Tap below to create your first transport bill."}
-              actionLabel="Create Bill"
-              onAction={() => router.push("/bills/new")}
-            />
+            <Card>
+              <EmptyState
+                icon="document-text-outline"
+                title={query ? "No matching bills" : "No bills here yet"}
+                description={query ? "Try a different search term." : "Tap the + button to create your first bill."}
+              />
+            </Card>
           }
-          renderItem={({ item }) => (
-            <Card style={styles.billRow} onPress={() => router.push(`/bills/${item.bill_id}`)}>
-              <View style={{ flex: 1 }}>
-                <View style={styles.topRow}>
-                  <Text style={styles.billNo}>{item.bill_number}</Text>
-                  <Badge label={item.status} variant={item.status as any} />
-                </View>
-                <Text style={styles.customer} numberOfLines={1}>{item.customer_snapshot?.name || "-"}</Text>
-                <View style={styles.metaRow}>
-                  <Text style={styles.metaTxt}>{formatDate(item.bill_date)}</Text>
-                  {item.transport?.lr_no ? <Text style={styles.metaTxt}> • LR {item.transport.lr_no}</Text> : null}
-                  {item.transport?.vehicle_no ? <Text style={styles.metaTxt}> • {item.transport.vehicle_no}</Text> : null}
-                </View>
-                {(item.transport?.from_location || item.transport?.to_location) ? (
-                  <View style={styles.routeRow}>
-                    <Ionicons name="navigate-outline" size={11} color={colors.textMuted} />
-                    <Text style={styles.routeTxt} numberOfLines={1}>
-                      {item.transport?.from_location || "-"} → {item.transport?.to_location || "-"}
-                    </Text>
+          renderItem={({ item: b }) => (
+            <Card onPress={() => router.push(`/bills/${b.bill_id}`)}>
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <View style={styles.topRow}>
+                    <Text style={styles.billNum}>{b.bill_number}</Text>
+                    <Badge label={b.status} variant={b.status} />
                   </View>
-                ) : null}
-              </View>
-              <View style={{ alignItems: "flex-end" }}>
-                <Text style={styles.amt}>{formatMoney(item.grand_total)}</Text>
-                {(item.paid_amount || 0) > 0 && (item.paid_amount || 0) < (item.grand_total || 0) ? (
-                  <Text style={styles.due}>Due {formatMoney((item.grand_total || 0) - (item.paid_amount || 0))}</Text>
-                ) : null}
+                  <Text style={styles.cust} numberOfLines={1}>{b.customer_snapshot?.name || "-"}</Text>
+                  <View style={styles.metaRow}>
+                    {b.transport?.vehicle_no ? (
+                      <Text style={styles.meta}><Ionicons name="car-outline" size={11} /> {b.transport.vehicle_no}</Text>
+                    ) : null}
+                    {b.transport?.lr_no ? (
+                      <Text style={styles.meta}>• LR {b.transport.lr_no}</Text>
+                    ) : null}
+                  </View>
+                  <Text style={styles.date}>{formatDate(b.bill_date)}</Text>
+                </View>
+                <View style={{ alignItems: "flex-end" }}>
+                  <Text style={styles.amount}>{formatMoney(b.grand_total)}</Text>
+                  {b.paid_amount > 0 && b.paid_amount < b.grand_total ? (
+                    <Text style={styles.balance}>Bal {formatMoney(b.grand_total - b.paid_amount)}</Text>
+                  ) : null}
+                </View>
               </View>
             </Card>
           )}
         />
       )}
-      <FAB icon="add" label="New Bill" onPress={() => router.push("/bills/new")} />
+
+      <FAB label="New Bill" icon="add" onPress={() => router.push("/bills/new")} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { alignItems: "center", justifyContent: "center" },
-  search: {
-    flexDirection: "row", alignItems: "center", marginHorizontal: 20, marginBottom: 12,
-    backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 14,
-    borderWidth: 1, borderColor: colors.border, gap: 10, height: 46,
+  searchWrap: {
+    marginHorizontal: 20, marginBottom: 12,
+    flexDirection: "row", alignItems: "center",
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
+    borderRadius: radius.md, paddingHorizontal: 14, height: 44,
   },
-  searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 14, color: colors.textMain, padding: 0 },
-  chipsRow: { flexDirection: "row", paddingHorizontal: 20, gap: 8, marginBottom: 14 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
-  chipActive: { backgroundColor: colors.textMain, borderColor: colors.textMain },
-  chipTxt: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted, letterSpacing: 0.3 },
-  chipTxtActive: { color: "#fff" },
-
-  billRow: { flexDirection: "row", marginHorizontal: 20, marginBottom: 10 },
-  topRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  billNo: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMain },
-  customer: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.textMain, marginTop: 4 },
-  metaRow: { flexDirection: "row", marginTop: 4, flexWrap: "wrap" },
-  metaTxt: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
-  routeRow: { flexDirection: "row", alignItems: "center", marginTop: 4, gap: 4 },
-  routeTxt: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.textMuted, flex: 1 },
-  amt: { fontFamily: fonts.headingBlack, fontSize: 17, color: colors.textMain, letterSpacing: -0.5 },
-  due: { fontFamily: fonts.bodySemi, fontSize: 11, color: colors.warning, marginTop: 4 },
+  searchInput: { flex: 1, marginLeft: 10, fontFamily: fonts.body, fontSize: 14, color: colors.textMain },
+  tabs: { flexDirection: "row", paddingHorizontal: 20, marginBottom: 12, gap: 8, flexWrap: "wrap" },
+  tab: {
+    fontFamily: fonts.bodyBold, fontSize: 12, letterSpacing: 0.5,
+    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999,
+    backgroundColor: colors.surfaceAlt, color: colors.textMuted,
+    overflow: "hidden",
+  },
+  tabActive: { backgroundColor: colors.textMain, color: "#fff" },
+  row: { flexDirection: "row" },
+  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  billNum: { fontFamily: fonts.headingBlack, fontSize: 16, color: colors.textMain, letterSpacing: 0.5 },
+  cust: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMain, marginTop: 4 },
+  metaRow: { flexDirection: "row", marginTop: 4, gap: 6 },
+  meta: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
+  date: { fontFamily: fonts.body, fontSize: 11, color: colors.textLight, marginTop: 4 },
+  amount: { fontFamily: fonts.headingBlack, fontSize: 18, color: colors.textMain, marginLeft: 12 },
+  balance: { fontFamily: fonts.bodySemi, fontSize: 11, color: colors.warning, marginTop: 4 },
 });

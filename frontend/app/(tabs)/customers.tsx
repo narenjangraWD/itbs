@@ -1,5 +1,5 @@
-import React, { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
+import React, { useCallback, useState } from "react";
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 
@@ -9,9 +9,9 @@ import { Card } from "@/src/components/ui/Card";
 import { EmptyState } from "@/src/components/ui/EmptyState";
 import { FAB } from "@/src/components/ui/FAB";
 import { api } from "@/src/api/client";
-import { colors, fonts } from "@/src/theme";
+import { colors, fonts, radius } from "@/src/theme";
 
-export default function CustomersScreen() {
+export default function CustomersList() {
   const [customers, setCustomers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -21,84 +21,101 @@ export default function CustomersScreen() {
     try {
       const data = await api<{ customers: any[] }>("/customers");
       setCustomers(data.customers || []);
-    } catch (e) { console.warn(e); } finally {
-      setLoading(false); setRefreshing(false);
+    } catch (e) {
+      console.warn(e);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return customers;
-    return customers.filter((c) =>
+  const filtered = customers.filter((c) => {
+    if (!query.trim()) return true;
+    const q = query.toLowerCase();
+    return (
       (c.name || "").toLowerCase().includes(q) ||
       (c.phone || "").toLowerCase().includes(q) ||
-      (c.gstin || "").toLowerCase().includes(q)
+      (c.email || "").toLowerCase().includes(q)
     );
-  }, [customers, query]);
+  });
 
   return (
     <Screen>
-      <Header title="Customers" subtitle={`${filtered.length} ${filtered.length === 1 ? "customer" : "customers"}`} />
-      <View style={styles.search}>
-        <Ionicons name="search" size={18} color={colors.textLight} />
+      <Header title="Customers" subtitle={`${customers.length} customer${customers.length === 1 ? "" : "s"}`} />
+
+      <View style={styles.searchWrap}>
+        <Ionicons name="search" size={16} color={colors.textLight} />
         <TextInput
-          placeholder="Search name, phone, GSTIN…"
-          placeholderTextColor={colors.textLight}
           value={query}
           onChangeText={setQuery}
+          placeholder="Search by name, phone, email"
+          placeholderTextColor={colors.textLight}
           style={styles.searchInput}
         />
-        {query ? (<Pressable onPress={() => setQuery("")} hitSlop={10}><Ionicons name="close-circle" size={18} color={colors.textLight} /></Pressable>) : null}
       </View>
+
       {loading ? (
-        <View style={[styles.center, { flex: 1 }]}><ActivityIndicator color={colors.textMain} /></View>
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <ActivityIndicator color={colors.textMain} />
+        </View>
       ) : (
         <FlatList
           data={filtered}
           keyExtractor={(c) => c.customer_id}
-          contentContainerStyle={{ paddingBottom: 120 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120, gap: 10 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.textMain} />}
           ListEmptyComponent={
-            <EmptyState
-              icon="people-outline"
-              title="No customers yet"
-              description="Add your first customer to start creating bills."
-              actionLabel="Add Customer"
-              onAction={() => router.push("/customers/new")}
-            />
+            <Card>
+              <EmptyState
+                icon="people-outline"
+                title={query ? "No matches" : "No customers yet"}
+                description={query ? "Try a different search." : "Add your first customer to start billing."}
+                actionLabel={query ? undefined : "Add Customer"}
+                onAction={query ? undefined : () => router.push("/customers/new")}
+              />
+            </Card>
           }
-          renderItem={({ item }) => (
-            <Card style={styles.row} onPress={() => router.push(`/customers/${item.customer_id}`)}>
-              <View style={styles.avatar}><Text style={styles.avatarTxt}>{(item.name?.[0] || "?").toUpperCase()}</Text></View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
-                <View style={styles.metaRow}>
-                  {item.phone ? (<><Ionicons name="call-outline" size={11} color={colors.textMuted} /><Text style={styles.metaTxt}>{item.phone}</Text></>) : null}
-                  {item.gstin ? (<Text style={[styles.metaTxt, { marginLeft: item.phone ? 8 : 0 }]}>GSTIN {item.gstin}</Text>) : null}
+          renderItem={({ item: c }) => (
+            <Card onPress={() => router.push(`/customers/${c.customer_id}`)}>
+              <View style={styles.row}>
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>{(c.name || "?").charAt(0).toUpperCase()}</Text>
                 </View>
-                {item.address ? <Text style={styles.addr} numberOfLines={1}>{item.address}</Text> : null}
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.name}>{c.name}</Text>
+                  {c.phone ? <Text style={styles.meta}>{c.phone}</Text> : null}
+                  {c.address ? <Text style={styles.meta} numberOfLines={1}>{c.address}</Text> : null}
+                  {c.gstin ? <Text style={styles.gst}>GSTIN: {c.gstin}</Text> : null}
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textLight} />
               </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textLight} />
             </Card>
           )}
         />
       )}
-      <FAB icon="add" label="New Customer" onPress={() => router.push("/customers/new")} />
+
+      <FAB label="Add" icon="person-add-outline" onPress={() => router.push("/customers/new")} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { alignItems: "center", justifyContent: "center" },
-  search: { flexDirection: "row", alignItems: "center", marginHorizontal: 20, marginBottom: 12, backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.border, gap: 10, height: 46 },
-  searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 14, color: colors.textMain, padding: 0 },
-  row: { flexDirection: "row", alignItems: "center", marginHorizontal: 20, marginBottom: 10, gap: 14 },
-  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.surfaceAlt, alignItems: "center", justifyContent: "center" },
-  avatarTxt: { fontFamily: fonts.headingBlack, fontSize: 18, color: colors.textMain },
+  searchWrap: {
+    marginHorizontal: 20, marginBottom: 12,
+    flexDirection: "row", alignItems: "center",
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
+    borderRadius: radius.md, paddingHorizontal: 14, height: 44,
+  },
+  searchInput: { flex: 1, marginLeft: 10, fontFamily: fonts.body, fontSize: 14, color: colors.textMain },
+  row: { flexDirection: "row", alignItems: "center" },
+  avatar: {
+    width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surfaceAlt,
+    alignItems: "center", justifyContent: "center", marginRight: 12,
+  },
+  avatarText: { fontFamily: fonts.headingBlack, fontSize: 18, color: colors.textMain },
   name: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.textMain },
-  metaRow: { flexDirection: "row", alignItems: "center", marginTop: 3, gap: 4 },
-  metaTxt: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
-  addr: { fontFamily: fonts.body, fontSize: 12, color: colors.textLight, marginTop: 2 },
+  meta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 2 },
+  gst: { fontFamily: fonts.bodySemi, fontSize: 11, color: colors.primary, marginTop: 4, letterSpacing: 0.5 },
 });
