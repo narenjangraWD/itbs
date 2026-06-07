@@ -14,6 +14,7 @@ export type User = {
   company_address?: string | null;
   company_gstin?: string | null;
   company_phone?: string | null;
+  bill_prefix?: string | null;
 };
 
 type AuthContextType = {

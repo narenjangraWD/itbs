@@ -418,7 +418,7 @@ async def _next_bill_number(owner_id: str) -> str:
     user_doc = await db.users.find_one({"user_id": owner_id}, {"_id": 0}) or {}
     prefix = await _resolve_bill_prefix(user_doc)
     count = await db.bills.count_documents({"owner_id": owner_id})
-    return f"{prefix}-{(count + 1):05d}"
+    return f"{prefix}-{(count + 1):04d}"
 
 
 @api_router.get("/bills")

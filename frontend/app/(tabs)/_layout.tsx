@@ -25,6 +25,7 @@ export default function TabsLayout() {
           height: Platform.OS === "ios" ? 88 : 64,
           paddingTop: 8,
           paddingBottom: Platform.OS === "ios" ? 28 : 8,
+           marginBottom: 20,
         },
         tabBarLabelStyle: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 0.2 },
         tabBarIconStyle: { marginBottom: 2 },
